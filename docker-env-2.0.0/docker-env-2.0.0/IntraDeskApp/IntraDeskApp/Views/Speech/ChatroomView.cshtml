@@ -1,0 +1,54 @@
+﻿@model IEnumerable<IntraDeskApp.Models.TChatroom>
+
+@{
+    ViewData["Title"] = "ChatroomView";
+}
+
+<h1>聊天室列表</h1>
+
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                序
+            </th>
+            <th class="d-none">
+                @Html.DisplayNameFor(model => model.FChatroomId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FChatroomName)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @{
+            int count = 0;
+
+            foreach (var item in Model)
+            {
+
+                count++;
+                <tr>
+                    <td>
+                        @count
+                    </td>
+                    <td class="d-none">
+                        @Html.DisplayFor(modelItem => item.FChatroomId)
+                    </td>
+                    <td>
+                        @Html.DisplayFor(modelItem => item.FChatroomName)
+                    </td>
+                    <td>
+                                                   @*/ 這裡有做修改/*@
+                        @Html.ActionLink("查看紀錄", "ResponseView", new { id = item.FChatroomId }) |
+                        @Html.ActionLink("修改", "Edit", new { id = item.FId }) |
+                        @Html.ActionLink("刪除", "RDelete", "ChatroomView", new { id = item.FId }, new { onclick = "return confirm('確定要刪除嗎?')" })
+                    </td>
+                </tr>
+            }
+        }
+      
+    </tbody>
+</table>

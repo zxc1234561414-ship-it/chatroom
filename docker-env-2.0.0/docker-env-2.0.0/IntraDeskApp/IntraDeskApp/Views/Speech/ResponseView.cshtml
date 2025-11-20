@@ -1,0 +1,33 @@
+﻿@model IntraDeskApp.Models.ResponseViewModel
+@{
+    ViewData["Title"] = "ResponseView";
+}
+
+<h1>所有聊天內容</h1>
+@{
+    
+    foreach (var item in Model.Messages)
+    {
+        
+        <div class="card">
+        
+            <div class="card-header">
+                @item.FUserName
+            </div>
+            <div class="card-body">
+                <blockquote class="blockquote mb-0">
+                    <p>@item.FContent</p>
+                    <footer class="blockquote-footer">@item.FDate</footer>
+                </blockquote>
+            </div>
+        </div>
+        <hr />
+    }
+}
+
+@using (Html.BeginForm())
+{
+    
+}
+@* 有做修改 *@
+<a asp-action="ChatroomView" asp-route-id="@Model.ChatroomId">返回</a>

@@ -1,0 +1,74 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MySneatApp</title>
+
+    <link rel="stylesheet" href="~/assets/vendor/css/core.css" class="template-customizer-core-css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/vendor/css/theme-default.css" class="template-customizer-theme-css" asp-append-version="true" />
+
+    <link rel="stylesheet" href="~/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/vendor/libs/apex-charts/apexcharts.css" asp-append-version="true" />
+
+    <link rel="stylesheet" href="~/assets/css/demo.css" asp-append-version="true" />
+</head>
+
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">首頁</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                     
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="chatroom" asp-action="Index">前台客服</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Speech" asp-action="ChatroomView">聊天室房間</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+
+
+    </header>
+    <div class="layout-wrapper layout-content-navbar">
+        <div class="layout-container">
+            <div class="layout-page">
+                <div class="content-wrapper">
+                    <div class="container-xxl flex-grow-1 container-p-y">
+                        @RenderBody()
+
+                        <script src="~/assets/vendor/libs/jquery/jquery.js" asp-append-version="true"></script>
+                        <script src="~/assets/vendor/libs/popper/popper.js" asp-append-version="true"></script>
+                        <script src="~/assets/vendor/js/bootstrap.js" asp-append-version="true"></script>
+                        <script src="~/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js" asp-append-version="true"></script>
+                        <script src="~/assets/vendor/js/menu.js" asp-append-version="true"></script>
+
+                        <script src="~/assets/vendor/libs/apex-charts/apexcharts.js" asp-append-version="true"></script>
+
+                        <script src="~/assets/js/main.js" asp-append-version="true"></script>
+
+                        <script src="~/assets/js/dashboards-analytics.js" asp-append-version="true"></script>
+
+                        @await RenderSectionAsync("Scripts", required: false)
+                    </div>
+                    <div class="content-backdrop fade"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="layout-overlay layout-menu-toggle"></div>
+    </div>
+
+</body>
+
+</html>

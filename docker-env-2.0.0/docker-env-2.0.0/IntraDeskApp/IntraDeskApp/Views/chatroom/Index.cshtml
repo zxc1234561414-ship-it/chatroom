@@ -1,0 +1,270 @@
+﻿@{
+    ViewData["Title"] = "客服聊天系統";
+}
+
+<h2>客服聊天室</h2>
+
+<!-- 🧱 聊天室主容器 -->
+<div class="chat-container">
+    <!-- 📋 左側：線上使用者列表 -->
+    <div class="left-panel">
+        <h3>線上使用者</h3>
+        <ul id="userList"></ul> <!-- 動態加入使用者 -->
+    </div>
+
+    <!-- 💬 右側：聊天區域 -->
+    <div class="right-panel">
+        <h3 id="chatTitle">尚未選擇使用者</h3> <!-- 顯示目前聊天對象 -->
+        <ul id="messagesList"></ul> <!-- 顯示訊息列表 -->
+        <!-- ✏️ 訊息輸入區 -->
+        <div class="input-area">
+            <input id="messageInput" placeholder="輸入訊息..." />
+            <button id="sendBtn" disabled>送出</button> <!-- 未選擇使用者前禁用 -->
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- 🔌 引入 SignalR 套件，用於即時通訊 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+
+    <script>
+        // 🌐 Web API 的基礎網址（請確認 Port 是否正確）
+        const apiBase = "https://localhost:7040";
+
+        // 🔗 建立 SignalR 連線，固定身分為「客服」
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl(`${apiBase}/chathub?username=客服`)
+            .withAutomaticReconnect()
+            .build();
+
+        // 📦 DOM 元素參照
+        const userListEl = document.getElementById("userList");       // 使用者清單容器
+        const messagesEl = document.getElementById("messagesList");   // 訊息列表容器
+        const messageInput = document.getElementById("messageInput"); // 訊息輸入框
+        const sendBtn = document.getElementById("sendBtn");           // 送出按鈕
+        const chatTitle = document.getElementById("chatTitle");       // 聊天標題（目前對象）
+
+        let currentUser = "客服";     // 自己的暱稱（固定為客服）
+        let activeUser = null;        // 目前選擇的聊天對象
+
+        // 🚀 啟動 SignalR 連線並取得線上使用者清單
+        connection.start().then(() => {
+            console.log("✅ 客服已連線到 SignalR Hub");
+            connection.invoke("GetOnlineUsers").then(updateUserList);
+        }).catch(err => console.error(err));
+
+        // 📥 接收私訊事件（來自使用者或自己）
+        connection.on("ReceivePrivateMessage", (fromUser, message) => {
+            const li = document.createElement("li");
+            const time = new Date().toLocaleTimeString(); // 顯示時間
+            li.textContent = `${fromUser}（${time}）: ${message}`;
+            li.classList.add(fromUser === currentUser ? "mine" : "other"); // 自己的訊息靠右
+            messagesEl.appendChild(li);
+        });
+
+        // 🔄 更新線上使用者清單
+        function updateUserList(users) {
+            userListEl.innerHTML = ""; // 清空原列表
+            users.forEach(u => {
+                if (u !== currentUser) { // 不顯示自己
+                    const li = document.createElement("li");
+                    li.textContent = u;
+                    li.classList.add("user-item");
+                    li.addEventListener("click", () => selectUser(u)); // 點擊選擇聊天對象
+                    userListEl.appendChild(li);
+                }
+            });
+        }
+
+        // 📌 選擇聊天對象並載入歷史訊息
+        async function selectUser(user) {
+            activeUser = user;
+            chatTitle.textContent = `與 ${user} 對話中`;
+            messagesEl.innerHTML = ""; // 清空訊息列表
+            sendBtn.disabled = false;  // 啟用送出按鈕
+
+            // ✅ 查詢或建立聊天室房間
+            let roomId = await getOrCreateRoom(user);
+            if (!roomId) return;
+
+            // 📜 撈取歷史訊息
+            const messagesRes = await fetch(`${apiBase}/api/Message/History/${roomId}`);
+            const messages = await messagesRes.json();
+
+            // 🖨️ 顯示歷史訊息
+            messages.forEach(m => {
+                const li = document.createElement("li");
+                li.textContent = `${m.fUserName}（${m.fDate}）: ${m.fContent}`;
+                li.classList.add(m.fUserName === currentUser ? "mine" : "other");
+                messagesEl.appendChild(li);
+            });
+        }
+
+        // 🏗️ 查詢房間 ID，如果查不到就建立新房間
+        async function getOrCreateRoom(userName) {
+            const findRes = await fetch(`${apiBase}/api/ChatRoom/FindRoomId?userName=${userName}`);
+            if (findRes.ok) {
+                const data = await findRes.json();
+                return data.roomId;
+            }
+
+            // ❗ 查不到房間 → 建立新房間
+            const createRes = await fetch(`${apiBase}/api/ChatRoom/CreateRoom`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userName })
+            });
+
+            if (!createRes.ok) {
+                const errorText = await createRes.text();
+                alert("❌ 建立聊天室失敗：" + errorText);
+                return null;
+            }
+
+            const data = await createRes.json();
+            return data.roomId;
+        }
+
+        // 📤 送出訊息給使用者（即時傳送 + 儲存到資料庫）
+        sendBtn.addEventListener("click", async () => {
+            if (!activeUser) return alert("請先選擇使用者");
+
+            const msg = messageInput.value.trim();
+            if (!msg) return;
+
+            // ✅ 即時傳送訊息（SignalR）
+            await connection.invoke("ReplyToUser", activeUser, msg);
+
+            // ✅ 查詢或建立房間 ID
+            const roomId = await getOrCreateRoom(activeUser);
+            if (!roomId) return;
+
+            // ✅ 儲存訊息到資料庫（Web API）
+            const res = await fetch(`${apiBase}/api/Message/Send`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    chatRoomId: roomId,
+                    userId: 0, // 客服 ID（固定）
+                    userName: currentUser,
+                    content: msg
+                })
+            });
+
+            if (!res.ok) {
+                const errorText = await res.text();
+                alert("❌ 儲存訊息失敗：" + errorText);
+                return;
+            }
+
+            const result = await res.json();
+            console.log("✅ 訊息儲存成功：", result);
+
+            messageInput.value = ""; // 清空輸入框
+        });
+    </script>
+}
+
+
+
+    <style>
+        /* 🧱 主容器排版 */
+        .chat-container {
+            display: flex;
+            width: 800px;
+            height: 500px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f9f9f9;
+        }
+
+        /* 📋 左側使用者列表 */
+        .left-panel {
+            width: 30%;
+            border-right: 1px solid #ccc;
+            padding: 10px;
+            background-color: #f1f1f1;
+            overflow-y: auto;
+        }
+
+        /* 💬 右側聊天區域 */
+        .right-panel {
+            flex: 1;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* 🗨️ 訊息列表樣式 */
+        #messagesList {
+            list-style: none;
+            padding: 0;
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            background: #fff;
+            border-radius: 8px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+
+            /* 🧾 每則訊息樣式 */
+            #messagesList li {
+                padding: 5px 8px;
+                margin: 5px 0;
+                border-radius: 6px;
+                background-color: #e5e5e5;
+                max-width: 75%;
+                align-self: flex-start; /* 預設靠左 */
+            }
+
+                /* 🟩 自己的訊息靠右顯示 */
+                #messagesList li.mine {
+                    background-color: #c8e6c9;
+                    align-self: flex-end;
+                    text-align: right;
+                }
+
+        /* ✏️ 訊息輸入區 */
+        .input-area {
+            display: flex;
+            gap: 8px;
+        }
+
+            .input-area input {
+                flex: 1;
+                padding: 8px;
+                border-radius: 6px;
+                border: 1px solid #ccc;
+            }
+
+            .input-area button {
+                padding: 8px 16px;
+                border: none;
+                background-color: #2196f3;
+                color: white;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+
+                .input-area button:hover {
+                    background-color: #1976d2;
+                }
+
+        /* 👤 使用者項目樣式 */
+        .user-item {
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+            .user-item:hover {
+                background-color: #ddd;
+            }
+    </style>
+

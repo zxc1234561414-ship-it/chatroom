@@ -1,0 +1,97 @@
+﻿@model IEnumerable<IntraDeskApp.Models.TSpeech>
+
+@{
+    ViewData["Title"] = "List";
+}
+
+<h1>言論審查表</h1>
+@using (Html.BeginForm())
+{
+    <div>輸入關鍵字 @Html.TextBox("txtKeyword") <input type="submit" value="查詢" /></div>
+}
+
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.FId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FUserName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FAlterDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FSpeech)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FState)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @{
+            int count = 0;
+        
+    foreach (var item in Model) {
+            
+                count++;
+        <tr>
+            <td>
+                @count
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FUserName)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FAlterDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FSpeech)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.FState)
+            </td>
+            <td>
+                        @Html.ActionLink("返回到房間", "ChatroomView", new { id = item.FChatroomId }) |
+                        @Html.ActionLink("檢視紀錄", "ResponseView", new { id = item.FChatroomId }) |
+
+                        @if (item.FState != null && item.FState == true)
+                        {
+                            <a asp-action="Delete"
+                               asp-controller="Speech"
+                               asp-route-id="@item.FId"
+                               class="btn btn-danger"
+                               onclick="return confirm('確定要變更嗎?')">
+                                變更狀態
+
+                              
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-action="Delete"
+                               asp-controller="Speech"
+                               asp-route-id="@item.FId"
+                               class="btn btn-success">
+                                還原
+                            </a>
+                        }
+            </td>
+        </tr>
+}
+}
+    </tbody>
+</table>
+
+
+
